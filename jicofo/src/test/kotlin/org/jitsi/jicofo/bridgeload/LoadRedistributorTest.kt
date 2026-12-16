@@ -21,6 +21,7 @@ import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.jitsi.jicofo.bridge.Bridge
 import org.jitsi.jicofo.bridge.BridgeSelector
 import org.jitsi.jicofo.bridge.ConferenceBridgeProperties
@@ -134,6 +135,44 @@ class LoadRedistributorTest : ShouldSpec() {
             }
             should("move everything with fraction 1") {
                 loadRedistributor.moveFraction(bridgeJid.toString(), 1.0) shouldBe MoveResult(16, 3)
+            }
+        }
+        context("automatic redistribution") {
+            val failingJid = JidCreate.from("jvbbrewery@muc.example.com/failing")
+            val healthyJid = JidCreate.from("jvbbrewery@muc.example.com/healthy")
+            val failing: Bridge = mockk(relaxed = true) {
+                every { jid } returns failingJid
+                every { correctedStress } returns 1.0
+            }
+            val healthy: Bridge = mockk(relaxed = true) {
+                every { jid } returns healthyJid
+                every { correctedStress } returns 1.0
+            }
+            val selector: BridgeSelector = mockk {
+                every { hasNonOverloadedBridge() } returns true
+                every { getAll() } returns listOf(failing, healthy)
+                every { get(failingJid) } returns failing
+                every { get(healthyJid) } returns healthy
+            }
+            val failingConference = mockk<JitsiMeetConference>(relaxed = true) {
+                every { roomName } returns JidCreate.entityBareFrom("failing@conference.example.com")
+                every { bridges } returns mapOf(failing to ConferenceBridgeProperties(5))
+                every { moveEndpoints(failing, any()) } throws IllegalStateException("conference expired")
+            }
+            val healthyConference = mockk<JitsiMeetConference>(relaxed = true) {
+                every { roomName } returns JidCreate.entityBareFrom("healthy@conference.example.com")
+                every { bridges } returns mapOf(healthy to ConferenceBridgeProperties(5))
+                every { moveEndpoints(healthy, any()) } answers { secondArg() }
+            }
+            val store = ListConferenceStore().apply {
+                add(failingConference)
+                add(healthyConference)
+            }
+
+            should("keep redistributing from other bridges when moving from one bridge fails") {
+                LoadRedistributor(store, selector).run()
+
+                verify(exactly = 1) { healthy.endpointsMoved(5L) }
             }
         }
     }
