@@ -239,7 +239,7 @@ class ChatRoomMemberImpl(
             } ?: // Older clients sent a single codec in codecType rather than all supported ones in codecList
                 presence.getExtensionElement("jitsi_participant_codecType", "jabber:client")?.let {
                     if (it is StandardExtensionElement) {
-                        val codec = it.text.lowercase()
+                        val codec = it.text?.takeIf(String::isNotBlank)?.lowercase() ?: return@let null
                         if (codec == "vp8") {
                             listOf(codec)
                         } else {
