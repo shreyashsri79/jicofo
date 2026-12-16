@@ -64,7 +64,7 @@ class LoadRedistributor(private val conferenceStore: ConferenceStore, private va
 
     private val bridgesInTimeout: MutableMap<Bridge, Instant> = mutableMapOf()
 
-    private fun run() {
+    internal fun run() {
         try {
             logger.trace("Running load redistribution")
             if (!bridgeSelector.hasNonOverloadedBridge()) {
