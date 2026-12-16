@@ -143,6 +143,12 @@ class ChatRoomMemberImplTest : ShouldSpec() {
                 )
                 member.videoCodecs shouldBe listOf("h264", "vp8")
             }
+            should("ignore an empty legacy codecType extension") {
+                member.processPresence(
+                    presence(StandardExtensionElement.builder("jitsi_participant_codecType", "jabber:client").build())
+                )
+                member.videoCodecs shouldBe null
+            }
         }
         context("Jigasi and jibri detection") {
             val jigasiFeature = FeaturesExtension().apply {
