@@ -36,6 +36,7 @@ object ExceptionHandler {
     suspend fun handle(call: ApplicationCall, cause: Throwable) {
         when (cause) {
             is BadRequest -> call.respond(HttpStatusCode.BadRequest, cause.message)
+            is NotFound -> call.respond(HttpStatusCode.NotFound, cause.message)
             is Forbidden -> call.respond(HttpStatusCode.Forbidden)
             is InternalError -> call.respond(HttpStatusCode.InternalServerError, cause.message)
             else -> call.respond(HttpStatusCode.InternalServerError, cause.message)
