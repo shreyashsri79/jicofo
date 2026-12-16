@@ -73,7 +73,15 @@ class LoadRedistributor(private val conferenceStore: ConferenceStore, private va
             }
 
             cleanupTimeouts()
-            bridgeSelector.getAll().filter { !bridgesInTimeout.containsKey(it) }.forEach(::runSingleBridge)
+            bridgeSelector.getAll().filter { !bridgesInTimeout.containsKey(it) }.forEach {
+                // A failure for one bridge (e.g. it was removed or its conference expired while moving) must not
+                // prevent the redistribution away from the other overloaded bridges.
+                try {
+                    runSingleBridge(it)
+                } catch (e: Exception) {
+                    logger.error("Error redistributing load from ${it.jid}", e)
+                }
+            }
         } catch (e: Exception) {
             logger.error("Error running load redistribution", e)
         }
