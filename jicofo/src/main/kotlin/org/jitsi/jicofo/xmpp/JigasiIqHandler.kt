@@ -169,6 +169,12 @@ class JigasiIqHandler(
             jigasiDetector.xmppConnection.sendIqAndGetResponse(requestToJigasi)
         } catch (e: SmackException.NotConnectedException) {
             logger.error("Request failed,  XMPP not connected: ${request.iq.toXML()}")
+            request.connection.tryToSendStanza(
+                IQ.createErrorResponse(
+                    request.iq,
+                    StanzaError.getBuilder(StanzaError.Condition.service_unavailable).build()
+                )
+            )
             stats.xmppNotConnected()
             return
         }
