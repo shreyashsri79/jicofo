@@ -36,6 +36,7 @@ import org.jitsi.jicofo.xmpp.IqRequest
 import org.jitsi.jicofo.xmpp.JigasiIqHandler
 import org.jitsi.jicofo.xmpp.muc.ChatRoomMember
 import org.jitsi.xmpp.extensions.rayo.DialIq
+import org.jivesoftware.smack.SmackException
 import org.jivesoftware.smack.packet.EmptyResultIQ
 import org.jivesoftware.smack.packet.ErrorIQ
 import org.jivesoftware.smack.packet.IQ
@@ -182,6 +183,19 @@ class JigasiIqHandlerTest : ShouldSpec() {
                     dialResponses.last().let {
                         it.shouldBeInstanceOf<IQ>()
                         it.shouldBeError(Condition.conflict)
+                    }
+                }
+                context("And the jigasi XMPP connection is not connected") {
+                    every { jigasiDetector.selectSipJigasi(any(), any()) } returns jigasi1
+                    every { jigasiXmppConnection.xmppConnection.createStanzaCollectorAndSend(any()) } throws
+                        SmackException.NotConnectedException()
+                    val responsesBefore = dialResponses.size
+
+                    jigasiIqHandler.handleRequest(dialRequest).shouldBeInstanceOf<AcceptedWithNoResponse>()
+                    dialResponses.size shouldBe responsesBefore + 1
+                    dialResponses.last().let {
+                        it.shouldBeInstanceOf<IQ>()
+                        it.shouldBeError(Condition.service_unavailable)
                     }
                 }
             }
