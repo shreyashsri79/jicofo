@@ -225,7 +225,9 @@ class Application(
                             loadRedistributor.moveEndpoints(
                                 call.request.queryParameters["bridge"],
                                 call.request.queryParameters["conference"],
-                                call.request.queryParameters["numEndpoints"]?.toInt() ?: 1
+                                call.request.queryParameters["numEndpoints"]?.let {
+                                    it.toIntOrNull() ?: throw BadRequest("Invalid parameter: numEndpoints")
+                                } ?: 1
                             )
                         }
                     )
@@ -235,7 +237,9 @@ class Application(
                         translateException {
                             loadRedistributor.moveFraction(
                                 call.request.queryParameters["bridge"],
-                                call.request.queryParameters["fraction"]?.toDouble() ?: 0.1
+                                call.request.queryParameters["fraction"]?.let {
+                                    it.toDoubleOrNull() ?: throw BadRequest("Invalid parameter: fraction")
+                                } ?: 0.1
                             )
                         }
                     )
