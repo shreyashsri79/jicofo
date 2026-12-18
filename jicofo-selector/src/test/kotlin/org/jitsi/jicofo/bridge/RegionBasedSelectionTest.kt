@@ -76,6 +76,15 @@ class RegionBasedSelectionTest : ShouldSpec() {
                             )
                         ) shouldBe bridges[ApSouth][Low]
                     }
+                    should("fall back to another region when the local bridge is at the conference participant limit") {
+                        val a = bridges[ApSouth][Low]
+                        val b = bridges[EuWest][Medium]
+                        select(
+                            bridges = listOf(a, b),
+                            conferenceBridges = mapOf(a to ConferenceBridgeProperties(MAX_BP)),
+                            participantRegion = ApSouth
+                        ) shouldBe b
+                    }
                     context("In multiple regions") {
                         select(
                             conferenceBridges = mapOf(
