@@ -76,6 +76,19 @@ class PendingCountTest : ShouldSpec() {
                 pendingCount.getCount() shouldBe 0
             }
 
+            should("Count pending events correctly when eventOccurred expires an older event") {
+                pendingCount.eventPending()
+                pendingCount.eventOccurred()
+                clock.elapse(Duration.ofSeconds(10))
+
+                pendingCount.eventPending()
+                pendingCount.eventPending()
+                clock.elapse(Duration.ofSeconds(10))
+
+                pendingCount.eventOccurred()
+                pendingCount.getCount() shouldBe 1
+            }
+
             should("Not let the count go negative even if more events occur than are pending") {
                 pendingCount.eventPending()
                 pendingCount.eventOccurred()
