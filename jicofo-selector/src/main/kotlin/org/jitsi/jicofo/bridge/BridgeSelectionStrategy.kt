@@ -181,7 +181,7 @@ abstract class BridgeSelectionStrategy {
         conferenceBridges: Map<Bridge, ConferenceBridgeProperties>,
         participantProperties: ParticipantProperties
     ): Bridge? {
-        val result = bridges.firstOrNull { !it.isOverloaded }
+        val result = bridges.firstOrNull { !it.isOverloaded(conferenceBridges) }
         if (result != null) {
             logSelection(result, conferenceBridges, participantProperties)
         }
