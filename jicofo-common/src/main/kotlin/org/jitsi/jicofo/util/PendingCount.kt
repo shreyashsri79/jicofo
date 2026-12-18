@@ -50,7 +50,9 @@ class PendingCount(
 
     @Synchronized
     fun eventOccurred() {
-        occurredEvents = (occurredEvents + 1).coerceAtMost(tracker.getAccumulatedCount())
+        // Fetch the count first because expiring buckets can decrement occurredEvents.
+        val accumulatedCount = tracker.getAccumulatedCount()
+        occurredEvents = (occurredEvents + 1).coerceAtMost(accumulatedCount)
     }
 
     @Synchronized
