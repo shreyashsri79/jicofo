@@ -83,7 +83,7 @@ class BridgeSelector @JvmOverloads constructor(
 
     val operationalBridgeCount: Int
         @Synchronized
-        get() = bridges.values.count { it.isOperational && !it.isInGracefulShutdown }
+        get() = bridges.values.count { it.isOperational && !it.isInGracefulShutdown && !it.isShuttingDown }
 
     /**
      * Adds a bridge to this selector, or if a bridge with the given JID
