@@ -96,6 +96,14 @@ class JibriSessionTest : ShouldSpec({
 
     val jibriSession = createSession()
 
+    should("unregister the session when no Jibri is available at startup") {
+        every { detector.selectJibri() } returns null
+        every { detector.isAnyInstanceConnected } returns false
+
+        shouldThrow<JibriSession.StartException.NotAvailable> { jibriSession.start() }
+        verify(exactly = 1) { detector.removeHandler(any()) }
+    }
+
     context("When sending a request to a Jibri to start a session throws an error") {
         val iqRequests = mutableListOf<IQ>()
         every { mockXmppConnection.sendIqAndGetResponse(capture(iqRequests)) } answers {
@@ -123,6 +131,12 @@ class JibriSessionTest : ShouldSpec({
                 IQ.createErrorResponse(arg(1), StanzaError.Condition.service_unavailable)
             }
             context("trying to start a jibri session") {
+                should("ignore updates from the last Jibri after all retries fail") {
+                    shouldThrow<JibriSession.StartException.InternalServerError> { jibriSession.start() }
+
+                    jibriSession.accept(JibriIq().apply { from = iqRequests.last().to }) shouldBe false
+                    verify(exactly = 1) { detector.removeHandler(any()) }
+                }
                 should("give up after exceeding the retry count") {
                     shouldThrow<JibriSession.StartException> {
                         jibriSession.start()
