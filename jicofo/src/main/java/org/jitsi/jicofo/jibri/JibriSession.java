@@ -302,13 +302,8 @@ public class JibriSession
         }
         catch (Exception e)
         {
+            cleanupSession();
             JibriStats.sessionFailed(getJibriType());
-
-            if (e instanceof StartException.NotAvailable || e instanceof StartException.AllBusy)
-            {
-                JibriStats.noInstanceFailed();
-            }
-
             throw e;
         }
     }
@@ -326,6 +321,7 @@ public class JibriSession
         if (jibriJid == null)
         {
             logger.error("Unable to find an available Jibri, can't start");
+            JibriStats.noInstanceFailed();
 
             if (jibriDetector.isAnyInstanceConnected())
             {
@@ -345,8 +341,6 @@ public class JibriSession
         {
             // The Jibri is healthy, it just refused this request. Retrying with another Jibri would only waste more
             // instances, so fail the session immediately.
-            currentJibriJid = null;
-            clearPendingTimeout(true);
             throw e;
         }
         catch (Exception e)
@@ -438,6 +432,7 @@ public class JibriSession
     private void cleanupSession()
     {
         logger.info("Cleaning up current JibriSession");
+        clearPendingTimeout(true);
         currentJibriJid = null;
         numRetries.set(0);
         jibriDetector.removeHandler(jibriEventHandler);
@@ -731,11 +726,12 @@ public class JibriSession
      * Retry the current request with another Jibri (if one is available)
      * @throws StartException if failed to start.
      */
-    private void retryRequestWithAnotherJibri()
+    private synchronized void retryRequestWithAnotherJibri()
         throws StartException
     {
         numRetries.incrementAndGet();
-        start();
+        // The caller handles terminal failure once, after all attempts have been exhausted.
+        startInternal();
     }
 
     /**
