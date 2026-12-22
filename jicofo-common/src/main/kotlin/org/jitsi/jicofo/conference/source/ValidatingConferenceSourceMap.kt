@@ -219,8 +219,12 @@ class ValidatingConferenceSourceMap(
         val existingSourceSet = this[owner] ?: EndpointSourceSet.EMPTY
 
         // Check for validity of the new SSRCs, and conflicts with other endpoints (and with reserved sources).
+        val resultingSsrcs = existingSourceSet.sources.mapTo(mutableSetOf()) { it.ssrc }
         sourcesToAdd.sources.forEach { source ->
             checkConflicts(owner, source, reserve = false)
+            if (!resultingSsrcs.add(source.ssrc)) {
+                throw SsrcAlreadyUsedException(source.ssrc, owner)
+            }
             if (existingSourceSet.sources.size + sourcesToAdd.sources.size > maxSsrcsPerUser) {
                 throw SsrcLimitExceededException(maxSsrcsPerUser)
             }
@@ -229,7 +233,6 @@ class ValidatingConferenceSourceMap(
         // If we rejected any of the SSRCs we'd throw above. We accepted them all.
         val acceptedSources = sourcesToAdd.sources
         val resultingSources = existingSourceSet.sources + acceptedSources
-        val resultingSsrcs = resultingSources.map { it.ssrc }.toSet()
 
         val acceptedGroups = mutableSetOf<SsrcGroup>()
         sourcesToAdd.ssrcGroups.forEach {
