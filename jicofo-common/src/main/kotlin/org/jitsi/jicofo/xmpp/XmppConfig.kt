@@ -102,6 +102,7 @@ class XmppVisitorConnectionConfig(
 private fun MutableMap.MutableEntry<String, ConfigValue>.toXmppVisitorConnectionConfig(): XmppVisitorConnectionConfig {
     val name = this.key
     val c = value as? ConfigObject ?: throw ConfigException.UnsupportedType("visitors config must be an object")
+    val config = c.toConfig()
     val hostname = c["hostname"]?.unwrapped()?.toString()
         ?: throw NotFound("hostname required for visitors config $name")
     val domain = c["domain"]?.unwrapped()?.toString() ?: hostname
@@ -119,7 +120,7 @@ private fun MutableMap.MutableEntry<String, ConfigValue>.toXmppVisitorConnection
         username = Resourcepart.from(username),
         resource = Resourcepart.from(c["resource"]?.unwrapped()?.toString() ?: username),
         password = c["password"]?.unwrapped()?.toString(),
-        replyTimeout = c["reply-timeout"]?.unwrapped() as? Duration ?: 15.secs,
+        replyTimeout = if (config.hasPath("reply-timeout")) config.getDuration("reply-timeout") else 15.secs,
         disableCertificateVerification = c["disable-certificate-verification"]?.unwrapped()?.toString()?.toBoolean()
             ?: false,
         useTls = c["use-tls"]?.unwrapped()?.toString()?.toBoolean() ?: true,
