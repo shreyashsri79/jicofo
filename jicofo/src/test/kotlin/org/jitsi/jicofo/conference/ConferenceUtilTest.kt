@@ -39,6 +39,13 @@ class ConferenceUtilTest : ShouldSpec() {
             .also { it.visitors = visitors }.chatRoom
 
     init {
+        should("preserve the room name and tenant when mapping the visitor MUC JID") {
+            val main = MockXmppProvider(xmppDomain = "example.com")
+            val room = JidCreate.entityBareFrom("example.com@conference.tenant.example.com")
+
+            getVisitorMucJid(room, main.xmppProvider, v1.xmppProvider) shouldBe
+                JidCreate.entityBareFrom("example.com@conference.tenant.v1.example.com")
+        }
         context("selectVisitorNode") {
             withNewConfig("jicofo.visitors.max-visitors-per-node = 10") {
                 context("With no nodes in use") {
