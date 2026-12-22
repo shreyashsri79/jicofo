@@ -129,8 +129,8 @@ open class JigasiDetector(
             }
 
             // Otherwise try to match the local region.
-            availableInstances.filter { it.isInRegion(localRegion) }.let {
-                if (it.isNotEmpty()) return it.leastLoaded()?.jid
+            if (localRegion != null) {
+                availableInstances.filter { it.isInRegion(localRegion) }.leastLoaded()?.let { return it.jid }
             }
 
             return availableInstances.leastLoaded()?.jid
