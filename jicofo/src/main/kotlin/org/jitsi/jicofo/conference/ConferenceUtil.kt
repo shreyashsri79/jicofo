@@ -93,5 +93,9 @@ internal fun getVisitorMucJid(
     val visitorDomain = visitorXmppProvider.config.xmppDomain?.toString()
         ?: throw IllegalStateException("visitor domain not configured for ${visitorXmppProvider.config.name}")
 
-    return JidCreate.entityBareFrom(mainRoom.toString().replace(mainDomain, visitorDomain))
+    val domain = mainRoom.domain.toString()
+    if (domain != mainDomain && !domain.endsWith(".$mainDomain")) return mainRoom
+
+    val visitorMucDomain = domain.removeSuffix(mainDomain) + visitorDomain
+    return JidCreate.entityBareFrom(mainRoom.localpart, JidCreate.domainBareFrom(visitorMucDomain))
 }
