@@ -147,6 +147,14 @@ class ValidatingConferenceSourceMapTest : ShouldSpec() {
                     }
                 }
             }
+            should("reject the same SSRC in audio and video in a single add") {
+                val sources = EndpointSourceSet(setOf(Source(1, AUDIO), Source(1, VIDEO)))
+                shouldThrow<SsrcAlreadyUsedException> {
+                    conferenceSources.tryToAdd(jid1, sources)
+                }
+                conferenceSources[jid1] shouldBe null
+                conferenceSources.isSsrcUsed(1) shouldBe false
+            }
             context("Duplicate SSRCs") {
                 val source = EndpointSourceSet(setOf(Source(1, AUDIO)))
                 val duplicateSourceAudio = EndpointSourceSet(
