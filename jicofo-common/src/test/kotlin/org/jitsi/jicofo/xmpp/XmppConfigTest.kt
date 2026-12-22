@@ -25,6 +25,7 @@ import org.jitsi.config.withNewConfig
 import org.jitsi.metaconfig.ConfigException
 import org.jxmpp.jid.impl.JidCreate
 import org.jxmpp.jid.parts.Resourcepart
+import java.time.Duration
 
 class XmppConfigTest : ShouldSpec() {
     init {
@@ -145,6 +146,19 @@ class XmppConfigTest : ShouldSpec() {
             context("Default") {
                 XmppConfig.visitors.shouldBeEmpty()
             }
+            should("use the configured reply timeout for a visitor connection") {
+                withNewConfig(
+                    """
+                    jicofo.xmpp.visitors.v1 {
+                        hostname = "hostname1"
+                        conference-service = conference.v1.example.com
+                        reply-timeout = 2500 ms
+                    }
+                    """
+                ) {
+                    XmppConfig.visitors.getValue("v1").replyTimeout shouldBe Duration.ofMillis(2500)
+                }
+            }
             context("With visitors configured") {
                 withNewConfig(
                     """
@@ -179,6 +193,7 @@ class XmppConfigTest : ShouldSpec() {
                         it.username shouldBe Resourcepart.from("user1")
                         it.password shouldBe "pass1"
                         it.conferenceService shouldBe JidCreate.domainBareFrom("conference.v1.example.com")
+                        it.replyTimeout shouldBe Duration.ofSeconds(15)
                         it.useStreamManagement shouldBe false
                     }
                     XmppConfig.visitors["v2"].let {
