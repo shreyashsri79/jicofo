@@ -33,6 +33,15 @@ class JigasiSelectorTest : ShouldSpec() {
         var numberOfInstances = 1
         fun nextJid() = JidCreate.entityFullFrom("brewery@example.com/jigasi-${numberOfInstances++}")
 
+        should("select by load when the local region is unset and only some instances report a region") {
+            val detector = JigasiTestDetector(localRegion = null)
+            detector.updateStats(nextJid(), participants = 10)
+            val leastLoaded = nextJid()
+            detector.updateStats(leastLoaded, participants = 1, region = r1)
+
+            detector.selectSipJigasi() shouldBe leastLoaded
+        }
+
         context("Jigasi selection") {
             selector.selectSipJigasi() shouldBe null
             selector.selectTranscriber() shouldBe null
@@ -107,7 +116,7 @@ class JigasiSelectorTest : ShouldSpec() {
     }
 }
 
-private class JigasiTestDetector(localRegion: String) : JigasiDetector(
+private class JigasiTestDetector(localRegion: String?) : JigasiDetector(
     mockk(relaxed = true),
     mockk(relaxed = true),
     localRegion
