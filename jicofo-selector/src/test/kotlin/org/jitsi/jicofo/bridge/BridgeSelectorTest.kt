@@ -27,6 +27,7 @@ import org.jitsi.jicofo.util.context
 import org.jitsi.metaconfig.MetaconfigSettings
 import org.jitsi.utils.ms
 import org.jitsi.utils.time.FakeClock
+import org.jitsi.xmpp.extensions.colibri.ColibriStatsExtension
 import org.jxmpp.jid.impl.JidCreate
 import java.time.Duration
 
@@ -72,6 +73,15 @@ class BridgeSelectorTest : ShouldSpec() {
             // We need to elapse time after setting isOperational=true because isOperational=false is sticky
             clock.elapse(BridgeConfig.config.failureResetThreshold)
             bridgeSelector.selectBridge() shouldBe jvb1
+        }
+        should("exclude a bridge in SHUTTING_DOWN from the operational count used for health checks") {
+            val selector = BridgeSelector(clock)
+            selector.addJvbAddress(jid1)
+            selector.operationalBridgeCount shouldBe 1
+
+            selector.addJvbAddress(jid1, ColibriStatsExtension().apply { addStat("shutting_down", "true") })
+            selector.selectBridge() shouldBe null
+            selector.operationalBridgeCount shouldBe 0
         }
         context("Selection based on stress level") {
             val bridgeSelector = BridgeSelector(clock)
